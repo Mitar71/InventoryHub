@@ -1,0 +1,59 @@
+@page "/dohvatiprodukte"
+
+<h3>Lista proizvoda</h3>
+
+@if (products == null)
+{
+    <p>Učitavanje...</p>
+}
+else
+{
+    <ul>
+        @foreach (var product in products)
+        {
+            <li>
+                <strong>@product.Name</strong> - $@product.Price <br />
+                Kategorija: @product.Category.Name <br />
+                Zaliha: @product.Stock
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private Product[]? products;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // HttpClient se kreira jednom i koristi se ponovo
+            using var httpClient = new HttpClient { BaseAddress = new Uri("http://localhost:5000") };
+            var response = await httpClient.GetAsync("/api/productlist");
+            response.EnsureSuccessStatusCode();
+
+            var json = await response.Content.ReadAsStringAsync();
+            products = JsonSerializer.Deserialize<Product[]>(json,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Greška: {ex.Message}");
+        }
+    }
+
+    public class Product
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+        public double Price { get; set; }
+        public int Stock { get; set; }
+        public Category Category { get; set; } = new Category();
+    }
+
+    public class Category
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+    }
+}
